@@ -1,0 +1,46 @@
+metamodelVersion: "0.1"
+actors:
+  - id: persona-usuaria
+    name: Persona usuaria
+    description: Gestiona sus tareas.
+concepts:
+  - id: lista
+    name: Lista
+    description: Agrupación de tareas.
+  - id: tarea
+    name: Tarea
+    description: Actividad que la persona usuaria quiere completar.
+    properties:
+      - name: Estado
+        description: Indica si la tarea está pendiente o completada.
+relations:
+  - id: lista-contiene-tareas
+    name: Contiene
+    description: Una lista agrupa las tareas que le pertenecen.
+    source: lista
+    target: tarea
+userStories:
+  - id: registrar-progreso
+    name: Registrar el progreso
+    description: Quiero marcar una tarea como completada para saber qué trabajo me queda pendiente.
+    actor: persona-usuaria
+behaviors:
+  - id: completar-tarea
+    name: Completar tarea
+    description: La persona usuaria marca una tarea pendiente como completada.
+    userStories:
+      - registrar-progreso
+    preconditions:
+      - La tarea existe.
+    transitions:
+      - concept: tarea
+        description: La tarea pasa de pendiente a completada.
+    effects:
+      - La tarea deja de formar parte de las tareas pendientes de la lista.
+    businessRules:
+      - solo-tareas-pendientes
+businessRules:
+  - id: solo-tareas-pendientes
+    name: Solo se pueden completar tareas pendientes
+    description: Una tarea debe estar pendiente para poder marcarse como completada.
+    scope: Al completar una tarea de una lista.

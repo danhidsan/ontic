@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import sys
+from pathlib import Path
+
+try:
+    import yaml
+    from jsonschema import Draft202012Validator
+    from jsonschema.exceptions import SchemaError
+except ImportError:
+    print("Instala PyYAML y jsonschema en Python 3.", file=sys.stderr)
+    sys.exit(2)
+
+
+class OntologyLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        keys = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if not isinstance(key, str) or key in keys:
+                raise yaml.YAMLError(
+                    f"{key_node.start_mark}: clave repetida o no textual: {key!r}"
+                )
+            keys.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def reference_errors(document, collections):
+    locations = {}
+    for collection in collections:
+        for index, artifact in enumerate(document[collection]):
+            artifact_id = artifact["id"]
+            path = f"{collection}[{index}].id"
+            if artifact_id in locations:
+                yield f"{path}: ID repetido {artifact_id!r} (ya definido en {locations[artifact_id][1]})"
+            else:
+                locations[artifact_id] = (collection, path)
+
+    def check(path, artifact_id, allowed):
+        location = locations.get(artifact_id)
+        if location is None:
+            return f"{path}: referencia inexistente {artifact_id!r}"
+        if location[0] not in allowed:
+            return f"{path}: {artifact_id!r} pertenece a {location[0]}; se esperaba {' o '.join(allowed)}"
+        return None
+
+    for index, relation in enumerate(document["relations"]):
+        path = f"relations[{index}]"
+        for endpoint in ("source", "target"):
+            yield check(f"{path}.{endpoint}", relation[endpoint], ("actors", "concepts"))
+        source = locations.get(relation["source"])
+        target = locations.get(relation["target"])
+        if source and target and source[0] == target[0] == "actors":
+            yield f"{path}: una relación entre dos actores no está permitida"
+
+    for index, story in enumerate(document["userStories"]):
+        yield check(f"userStories[{index}].actor", story["actor"], ("actors",))
+
+    for index, behavior in enumerate(document["behaviors"]):
+        path = f"behaviors[{index}]"
+        for field in ("userStories", "businessRules"):
+            for position, artifact_id in enumerate(behavior.get(field, [])):
+                yield check(f"{path}.{field}[{position}]", artifact_id, (field,))
+        for position, transition in enumerate(behavior.get("transitions", [])):
+            yield check(f"{path}.transitions[{position}].concept", transition["concept"], ("concepts",))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Valida una ontología YAML.")
+    parser.add_argument("ontology", type=Path, help="Ruta del documento YAML")
+    args = parser.parse_args()
+
+    try:
+        schema_path = Path(__file__).resolve().with_name("schema.json")
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        source = args.ontology.read_text(encoding="utf-8")
+    except (OSError, ValueError, SchemaError) as error:
+        print(error, file=sys.stderr)
+        return 2
+
+    try:
+        document = yaml.load(source, Loader=OntologyLoader)
+    except (yaml.YAMLError, RecursionError) as error:
+        print(f"YAML inválido: {error}", file=sys.stderr)
+        return 1
+
+    errors = [
+        f"{error.json_path}: {error.message}"
+        for error in Draft202012Validator(schema).iter_errors(document)
+    ]
+    if not errors:
+        collections = [key for key in schema["required"] if key != "metamodelVersion"]
+        errors = [error for error in reference_errors(document, collections) if error]
+
+    if errors:
+        for error in sorted(errors):
+            print(error, file=sys.stderr)
+        return 1
+
+    print(f"Ontología válida: {args.ontology}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
