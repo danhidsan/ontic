@@ -32,7 +32,7 @@ Una referencia válida aporta cobertura de trazabilidad para el comportamiento o
 Ejecuta desde la raíz del proyecto:
 
 ```sh
-./harness/scenarios/validate harness/ontology/example.yaml harness/scenarios
+./.ontic/scenarios/validate .ontic/ontology/example.yaml .ontic/scenarios
 ```
 
 El primer argumento es el YAML de la ontología y el segundo es el directorio que se recorre de forma recursiva para buscar archivos `.feature`. Se requiere Python 3 con PyYAML, jsonschema y gherkin-official. El validador reutiliza el validador ontológico y aplica las convenciones al árbol del parser oficial de Gherkin.

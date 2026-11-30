@@ -21,4 +21,4 @@ Las condiciones, los cambios de estado, los efectos y las restricciones se descr
 
 `schema.json` define la estructura. El ejecutable `validate` comprueba también la unicidad de los IDs, la existencia y el tipo de los destinos, y las combinaciones permitidas de extremos en las relaciones.
 
-Desde la raíz del repositorio, ejecuta `./harness/ontology/validate harness/ontology/example.yaml`. El validador requiere Python 3 con PyYAML y jsonschema instalados en el intérprete que lo ejecuta. Devuelve 0 para una ontología válida, 1 si la validación falla y 2 ante un problema de uso, lectura o configuración.
+Desde la raíz del repositorio, ejecuta `./.ontic/ontology/validate .ontic/ontology/example.yaml`. El validador requiere Python 3 con PyYAML y jsonschema instalados en el intérprete que lo ejecuta. Devuelve 0 para una ontología válida, 1 si la validación falla y 2 ante un problema de uso, lectura o configuración.
