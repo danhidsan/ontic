@@ -2,10 +2,11 @@
 set -euo pipefail
 
 repo=https://github.com/danhidsan/ontic.git
-skills=(discovery extract specify)
+skills=(discovery extract specify implement)
 stage=./.ontic-install
 created_links=()
 created_dirs=()
+created_technical=false
 activating=false
 finished=false
 
@@ -20,6 +21,9 @@ cleanup() {
         finished=true
     fi
     if ! "$finished"; then
+        if "$created_technical"; then
+            rm -f -- technical.md
+        fi
         for path in "${created_links[@]+"${created_links[@]}"}"; do
             rm -f -- "$path"
         done
@@ -65,7 +69,7 @@ install_ontic() {
     revision=$(git -C "$stage/git" rev-parse 'FETCH_HEAD^{commit}')
     export_harness "$revision" "$stage/new"
     local package=$stage/new
-    for file in ontology/{example.yaml,metamodel.md,schema.json} scenarios/{example.feature,specification.md}; do
+    for file in technical.md ontology/{example.yaml,metamodel.md,schema.json} scenarios/{example.feature,specification.md}; do
         [[ -s $package/$file ]] || fail "Falta $file."
     done
     for skill in "${skills[@]}"; do
@@ -112,6 +116,12 @@ install_ontic() {
             created_links+=("$path")
         fi
     done
+    if ! exists technical.md; then
+        # Publica una copia independiente sin sobrescribir un archivo existente.
+        cp "$package/technical.md" "$stage/technical.md"
+        ln "$stage/technical.md" .
+        created_technical=true
+    fi
     if [[ ${previous:-} != "$revision" || ! -x .ontic/ontology/validate || ! -x .ontic/scenarios/validate ]]; then
         activating=true
         if [[ -d .ontic ]]; then mv .ontic "$stage/previous"; fi

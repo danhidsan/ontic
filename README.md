@@ -2,7 +2,7 @@
 
 Ontic es un harness de Ontology-Driven Development (ODD).
 
-`discovery` permite acordar una ontología a partir de una idea, `extract` reconstruye el dominio de un proyecto existente y `specify` deriva escenarios Gherkin de la ontología acordada.
+`discovery` permite acordar una ontología a partir de una idea, `extract` reconstruye el dominio de un proyecto existente, `specify` deriva escenarios Gherkin de la ontología acordada e `implement` lleva esos comportamientos al código con tests trazables.
 
 ## Requisitos
 
@@ -31,6 +31,20 @@ curl -fsSL "https://raw.githubusercontent.com/danhidsan/ontic/${tag}/install.sh"
 ```
 
 El instalador valida los ejemplos antes de activar el paquete. Las skills aparecen en `.agents/skills/` como enlaces relativos a `.ontic/skills/`. El archivo `.ontic/VERSION` contiene el commit exacto del paquete. En una actualización se comprueba el contenido de `.ontic/` frente a esa revisión. Si aparece un conflicto, revisa y guarda tus cambios antes de volver a ejecutar el comando. Los documentos del producto se mantienen fuera de `.ontic/`.
+
+## Implementar una funcionalidad
+
+Desde la raíz del proyecto, invoca `$implement` en Codex e indica la historia, el comportamiento o los escenarios que quieres implementar. Puedes usar sus IDs y, si usas rutas propias, indicar dónde están la ontología y los archivos Gherkin.
+
+> $implement Implementa el comportamiento `completar-tarea` y sus escenarios.
+
+La skill lee la ontología, los escenarios relevantes y `technical.md` antes de editar el código. Deriva los tests a partir de los escenarios, conserva sus IDs para que puedas rastrear la cobertura y aplica TDD cuando es viable. También ejecuta los validadores de Ontic, los tests y las comprobaciones pertinentes del proyecto. Cualquier cambio en la ontología, los escenarios o el contexto técnico requiere tu autorización explícita.
+
+### Contexto técnico del proyecto
+
+Edita `technical.md` en la raíz del proyecto para dejar instrucciones persistentes sobre el stack, la arquitectura, las convenciones de implementación, los tests y las restricciones. Es Markdown libre y puedes adaptar las secciones de la plantilla a tu proyecto. Incluye los comandos de comprobación que deba usar el agente y las decisiones técnicas que deba respetar.
+
+El instalador crea `technical.md` a partir de la plantilla cuando el archivo falta y conserva el contenido existente en cada actualización.
 
 ## Comprobar la instalación
 
